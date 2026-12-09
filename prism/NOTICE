@@ -1,0 +1,40 @@
+尼康F卡口资料库 Prism
+Copyright (C) 2026 尼康F卡口资料库 Prism 贡献者
+
+本程序是自由软件，依据 GNU General Public License 第 3 版（GPL-3.0）发布。
+你可以再分发和/或修改它，但须遵守 GPL-3.0 的条款；完整条款见随附的 LICENSE 文件。
+本程序不提供任何担保，包括适销性或特定用途适用性的担保。
+
+本程序使用了以下第三方组件，各组件的版权与许可如下：
+
+1. prism_ui 0.1.3
+   Copyright (c) chen08209
+   GNU General Public License v3.0
+   https://github.com/chen08209/prism_ui
+   本程序的全部界面组件（liquid glass、NavigationDock、sheet、chip 等）来自该库。
+
+   prism_ui 内含的再分发代码：
+   - lib/hct/：material_color_utilities
+     Copyright 2021 Google LLC，Apache License 2.0
+   - lib/shapes/：material_new_shapes
+     Copyright (c) 2025 Agbama Gifted，MIT License
+   - lib/sliver_list/：super_sliver_list
+     Copyright (c) 2024 Matej Knopp, Superlist and the contributors，MIT License
+   - lib/navigator_resizable.dart：navigator_resizable
+     Copyright (c) 2024 Daichi Fujita，MIT License
+   - shaders/ink_sparkle.frag：Flutter
+     Copyright 2013 The Flutter Authors，BSD 3-Clause License
+
+2. Flutter SDK / Flutter engine
+   Copyright 2013 The Flutter Authors
+   BSD 3-Clause License
+
+数据来源说明：
+- 镜头、机身、配件、说明书、评测索引等资料整理自尼康官方资料与公开评测站点；
+- 「NIKKOR 千夜一夜物語」原文与标题版权归尼康（Nikon）所有，本程序仅提供跳转链接；
+- 序列号统计来自 photosynthesis.co.nz（机主反馈汇总，非官方）。
+
+对应源码：
+  本程序为 GPL-3.0 软件，分发二进制时必须同时提供完整对应源码。
+  源码地址：https://github.com/<你的账号>/nikkor-prism（发布前请替换为真实仓库地址）
+  若你通过其他渠道获得本 APK，可通过上述地址获取源码。
