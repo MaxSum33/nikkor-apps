@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 const String kRemoteDataBase = String.fromEnvironment(
   'DATA_BASE_URL',
   defaultValue:
-      'https://cdn.jsdelivr.net/gh/REPLACE_OWNER/REPLACE_REPO@main/data',
+      'https://cdn.jsdelivr.net/gh/MaxSum33/nikkor-data@main/data',
 );
 
 /// 当前生效的数据版本（内置 / 远端版本号），设置页会展示。
@@ -149,3 +149,4 @@ class RemoteData {
     }
   }
 }
+
