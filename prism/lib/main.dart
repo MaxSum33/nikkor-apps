@@ -130,7 +130,7 @@ class _HomeShellState extends State<HomeShell> {
             builder: (context, snapshot) {
               final data = snapshot.data;
               if (data == null) {
-                return const Center(child: Text('载入资料库…'));
+                return const LoadingSkeleton();
               }
               const actions = <Widget>[ThemeModeButton(), SizedBox(width: 8)];
               return IndexedStack(

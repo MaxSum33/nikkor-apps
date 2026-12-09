@@ -79,9 +79,25 @@ class _CameraPageState extends State<CameraPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = p.ColorScheme.of(context);
+    const tabNames = ['机身表', '时间线', '可靠性', '副厂'];
     return PageFrame(
       title: '尼康 F 卡口机身全表',
+      subtitle: '${_visible.length} / ${widget.data.cameras.length} 台 · ${tabNames[_tab]} · 按发布时间排序',
       actions: widget.actions,
+      extra: _series.isEmpty
+          ? null
+          : Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final series in _series)
+                  p.Chip(
+                    label: series,
+                    selected: true,
+                    onDeleted: () => setState(() => _series = {..._series}..remove(series)),
+                  ),
+              ],
+            ),
       child: Column(
         children: [
           Padding(
@@ -140,51 +156,107 @@ class _CameraPageState extends State<CameraPage> {
   }
 
   Widget _cameraList() {
+    final scheme = p.ColorScheme.of(context);
     final list = _visible;
-    if (list.isEmpty) return const Center(child: Text('没有符合条件的机身。'));
+    if (list.isEmpty) {
+      return EmptyState(
+        message: '没有符合条件的机身。',
+        actions: [
+          p.FilledButton(
+            onPressed: () => setState(() {
+              _query = '';
+              _series = {};
+            }),
+            child: const Text('清空搜索与筛选'),
+          ),
+        ],
+      );
+    }
+    final entries = <Object>[];
+    String? currentSeries;
+    for (final cam in list) {
+      if (cam.series != currentSeries) {
+        currentSeries = cam.series;
+        entries.add(currentSeries);
+      }
+      entries.add(cam);
+    }
     return ListView.builder(
       padding: EdgeInsets.only(top: 4, bottom: dockInset(context)),
-      itemCount: list.length,
+      itemCount: entries.length,
       itemBuilder: (context, index) {
-        final cam = list[index];
-        final scheme = p.ColorScheme.of(context);
-        return ListRowCard(
-          onPressed: () => _openDetail(cam),
-          title: Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(colorOfSeries(widget.data.seriesColor[cam.series])),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  cam.model,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                ),
-              ),
-              Text(cam.years, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 3,
-              crossAxisAlignment: WrapCrossAlignment.center,
+        final entry = entries[index];
+        if (entry is String) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+            child: Row(
               children: [
-                DotTag(text: cam.series),
-                DotTag(text: cam.type),
-                DotTag(text: cam.coupling),
-                if (cam.nick.isNotEmpty && !['无', '—'].contains(cam.nick))
-                  Text(cam.nick, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(colorOfSeries(widget.data.seriesColor[entry])),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$entry · ${list.where((c) => c.series == entry).length} 台',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
+            ),
+          );
+        }
+        final cam = entry as Camera;
+        return FadeInRow(
+          index: index,
+          child: ListRowCard(
+            onPressed: () => _openDetail(cam),
+            title: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(colorOfSeries(widget.data.seriesColor[cam.series])),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    cam.model,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  cam.years,
+                  style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 3,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  DotTag(text: cam.series),
+                  DotTag(text: cam.type),
+                  DotTag(text: cam.coupling),
+                  if (cam.nick.isNotEmpty && !['无', '—'].contains(cam.nick))
+                    Text(cam.nick, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                ],
+              ),
             ),
           ),
         );
@@ -262,6 +334,12 @@ class _CameraPageState extends State<CameraPage> {
             children: [
               Row(
                 children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                  ),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       cam.model,
@@ -872,6 +950,7 @@ class _ManualPageState extends State<ManualPage> {
 
     return PageFrame(
       title: '说明书下载',
+      subtitle: '${cams.length} 份相机 · ${accs.length} 份配件',
       actions: widget.actions,
       child: Column(
         children: [
@@ -959,6 +1038,7 @@ class _MorePageState extends State<MorePage> {
     final needle = _query.trim().toLowerCase();
     return PageFrame(
       title: '更多内容',
+      subtitle: '评测 · 千夜一夜 ${widget.data.nights.length} 期 · 日志 ${widget.data.changelog.length} 版',
       actions: widget.actions,
       child: Column(
         children: [

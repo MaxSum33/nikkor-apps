@@ -2,8 +2,8 @@
 ///
 /// 发布新版本时同步修改这里、`pubspec.yaml` 的 `version`，并在 [appChangelog]
 /// 顶部插入一条记录。**每次改动都必须补一条。**
-const String appVersion = '1.1.0';
-const int appBuild = 4;
+const String appVersion = '1.1.1';
+const int appBuild = 5;
 const String appReleaseDate = '2026-12-09';
 
 class AppChange {
@@ -25,9 +25,23 @@ class AppChange {
 /// 应用更新日志（与网站 beta 版更新日志并列显示）。
 const List<AppChange> appChangelog = [
   AppChange(
-    version: '1.1.0',
+    version: '1.1.1',
     date: '2026-12-09',
     current: true,
+    title: 'UI 层级优化',
+    items: [
+      '页头增加副标题：数据量、当前页签、排序方式与已筛选数量',
+      '筛选条件以可删除芯片显示在页头下方，可逐项清除',
+      '列表按世代/系列分组并显示组内数量；行内信息分主/次/元三档字号',
+      '详情弹层顶部增加关键参数摘要（焦段/光圈/重量）',
+      '空结果显示原因并提供「清空搜索与筛选」按钮；首屏改为骨架屏',
+      '列表进场淡入错峰；时间线每行加系列色圆点',
+      '说明书与更多页增加统计副标题',
+    ],
+  ),
+  AppChange(
+    version: '1.1.0',
+    date: '2026-12-09',
     title: '所有表格默认按时间排序',
     items: [
       '镜头表默认按发布年份升序，排序下拉把「发布」提到首位',

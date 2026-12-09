@@ -80,9 +80,14 @@ class _LensPageState extends State<LensPage> {
     final visible = _tab < 2 ? _visible : const <Lens>[];
     final total = _tab == 1 ? widget.data.thirdLenses.length : widget.data.lenses.length;
 
+    final activeFilters = _filter.activeCount;
     return PageFrame(
       title: _tab == 2 ? '尼康 F 卡口镜头设计师' : '尼康 F 卡口镜头全表',
+      subtitle: _tab == 2
+          ? '${widget.data.designers.length} 位设计师 · 千夜一夜'
+          : '${visible.length} / $total 支 · ${_tab == 0 ? '原厂' : '副厂'} · ${_sortKey}${_desc ? ' ↓' : ' ↑'}${activeFilters == 0 ? '' : ' · 已筛选 $activeFilters 项'}',
       actions: widget.actions,
+      extra: _tab == 2 ? null : _filterSummary(),
       child: Column(
         children: [
           Padding(
@@ -129,12 +134,60 @@ class _LensPageState extends State<LensPage> {
                   lenses: visible,
                   onTap: (lens) => _openDetail(lens),
                   emptyText: '没有符合条件的镜头，试试放宽筛选。',
+                  onReset: () {
+                    setState(() {
+                      _query = '';
+                      _filter = const LensFilter();
+                    });
+                  },
                 ),
             },
           ),
         ],
       ),
     );
+  }
+
+  Widget _filterSummary() {
+    final chips = <Widget>[];
+    for (final gen in _filter.gens) {
+      chips.add(p.Chip(
+        label: gen,
+        selected: true,
+        onDeleted: () => setState(() => _filter = _filter.copyWith(gens: {..._filter.gens}..remove(gen))),
+      ));
+    }
+    for (final cls in _filter.classes) {
+      chips.add(p.Chip(
+        label: cls,
+        selected: true,
+        onDeleted: () => setState(() => _filter = _filter.copyWith(classes: {..._filter.classes}..remove(cls))),
+      ));
+    }
+    for (final tier in _filter.tiers) {
+      chips.add(p.Chip(
+        label: tier,
+        selected: true,
+        onDeleted: () => setState(() => _filter = _filter.copyWith(tiers: {..._filter.tiers}..remove(tier))),
+      ));
+    }
+    final numeric = _filter.ap != null ||
+        _filter.focalMin != null || _filter.focalMax != null ||
+        _filter.weightMin != null || _filter.weightMax != null ||
+        _filter.diameterMin != null || _filter.diameterMax != null ||
+        _filter.yearMin != null || _filter.yearMax != null;
+    if (numeric) {
+      chips.add(p.Chip(
+        label: '数值条件',
+        selected: true,
+        onDeleted: () => setState(() => _filter = _filter.copyWith(
+          clearAp: true, focalMin: '', focalMax: '', weightMin: '', weightMax: '',
+          diameterMin: '', diameterMax: '', yearMin: '', yearMax: '',
+        )),
+      ));
+    }
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Wrap(spacing: 6, runSpacing: 4, children: chips);
   }
 
   Future<void> _openFilter() async {
@@ -227,29 +280,63 @@ class _LensList extends StatelessWidget {
     required this.lenses,
     required this.onTap,
     required this.emptyText,
+    this.onReset,
   });
 
   final List<Lens> lenses;
   final ValueChanged<Lens> onTap;
   final String emptyText;
+  final VoidCallback? onReset;
 
   @override
   Widget build(BuildContext context) {
     final scheme = p.ColorScheme.of(context);
     if (lenses.isEmpty) {
-      return Center(
-        child: Text(
-          emptyText,
-          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-        ),
+      return EmptyState(
+        message: emptyText,
+        actions: [
+          if (onReset != null)
+            p.FilledButton(
+              onPressed: onReset,
+              child: const Text('清空搜索与筛选'),
+            ),
+        ],
       );
+    }
+    final entries = <Object>[];
+    String? currentGen;
+    for (final lens in lenses) {
+      if (lens.gen != currentGen) {
+        currentGen = lens.gen;
+        entries.add(currentGen);
+      }
+      entries.add(lens);
     }
     return ListView.builder(
       padding: EdgeInsets.only(top: 4, bottom: dockInset(context)),
-      itemCount: lenses.length,
+      itemCount: entries.length,
       itemBuilder: (context, index) {
-        final lens = lenses[index];
-        return ListRowCard(
+        final entry = entries[index];
+        if (entry is String) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 8, height: 8,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Color(colorOfGen(entry))),
+                ),
+                const SizedBox(width: 6),
+                Text('$entry · ${lenses.where((l) => l.gen == entry).length} 支',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          );
+        }
+        final lens = entry as Lens;
+        return FadeInRow(
+          index: index,
+          child: ListRowCard(
           onPressed: () => onTap(lens),
           title: Row(
             children: [
@@ -304,6 +391,7 @@ class _LensList extends StatelessWidget {
                 style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
               ),
             ],
+          ),
           ),
         );
       },
@@ -485,6 +573,14 @@ class _LensSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              _Stat(label: '焦段', value: '${lens.focal}mm'),
+              _Stat(label: '最大光圈', value: 'f/${lens.ap}'),
+              _Stat(label: '重量', value: lens.weightNum == null ? '—' : '${lens.weightText}g'),
+            ],
+          ),
+          const SizedBox(height: 6),
           ...rows,
           if (lens.serialRows.isNotEmpty) ...[
             const SectionTitle('序列号区间'),
@@ -538,6 +634,27 @@ class _LensSheet extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = p.ColorScheme.of(context);
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: scheme.primary)),
+          Text(label, style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant)),
         ],
       ),
     );

@@ -313,11 +313,17 @@ class PageFrame extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions = const [],
+    this.subtitle,
+    this.extra,
   });
 
   final String title;
   final Widget child;
   final List<Widget> actions;
+  final String? subtitle;
+
+  /// 标题下方、内容上方的附加行（筛选摘要等）。
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -328,7 +334,30 @@ class PageFrame extends StatelessWidget {
         children: [
           SafeArea(
             bottom: false,
-            child: p.AppBar(title: Text(title), actions: actions),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                p.AppBar(title: Text(title), actions: actions),
+                if (subtitle != null || extra != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                          ),
+                        if (extra != null) ...[
+                          const SizedBox(height: 6),
+                          extra!,
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
           Expanded(child: child),
         ],
@@ -375,3 +404,99 @@ class ListRowCard extends StatelessWidget {
   }
 }
 
+
+
+/// 进场淡入 + 轻微上移，按序号错开，制造层级与顺序感。
+class FadeInRow extends StatelessWidget {
+  const FadeInRow({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 180 + (index % 12) * 24),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(offset: Offset(0, (1 - value) * 8), child: child),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// 空结果：一句话 + 可执行的出口。
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.message,
+    this.actions = const [],
+  });
+
+  final String message;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = p.ColorScheme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, children: actions),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 首屏骨架：用占位块替代纯文字加载提示。
+class LoadingSkeleton extends StatelessWidget {
+  const LoadingSkeleton({super.key, this.rows = 8});
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = p.ColorScheme.of(context);
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      itemCount: rows,
+      itemBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 13,
+              width: 180 + (index % 3) * 40,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              height: 10,
+              width: 120 + (index % 2) * 60,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
