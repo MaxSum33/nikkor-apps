@@ -990,7 +990,7 @@ class _MorePageState extends State<MorePage> {
               ],
             ),
           ),
-          const Divider(height: 1),
+          const p.Divider(height: 1),
         ],
         const SizedBox(height: 6),
 
@@ -1034,5 +1034,6 @@ class _MorePageState extends State<MorePage> {
     );
   }
 }
+
 
 
