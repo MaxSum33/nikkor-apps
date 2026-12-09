@@ -2,8 +2,8 @@
 ///
 /// 发布新版本时同步修改这里、`pubspec.yaml` 的 `version`，并在 [appChangelog]
 /// 顶部插入一条记录。**每次改动都必须补一条。**
-const String appVersion = '1.1.1';
-const int appBuild = 5;
+const String appVersion = '1.2.0';
+const int appBuild = 6;
 const String appReleaseDate = '2026-12-09';
 
 class AppChange {
@@ -25,9 +25,20 @@ class AppChange {
 /// 应用更新日志（与网站 beta 版更新日志并列显示）。
 const List<AppChange> appChangelog = [
   AppChange(
-    version: '1.1.1',
+    version: '1.2.0',
     date: '2026-12-09',
     current: true,
+    title: '线上数据同步',
+    items: [
+      '启动时检查远端 version.json，有新版本则下载全部数据并校验后写入本地缓存',
+      '无网络、404、数据不合法时静默回退：缓存优先，其次 APK 内置数据',
+      '设置页显示当前数据版本（内置 / 远端版本号）',
+      '数据源地址可配置：--dart-define=DATA_BASE_URL=... 覆盖默认 jsDelivr 地址',
+    ],
+  ),
+  AppChange(
+    version: '1.1.1',
+    date: '2026-12-09',
     title: 'UI 层级优化',
     items: [
       '页头增加副标题：数据量、当前页签、排序方式与已筛选数量',

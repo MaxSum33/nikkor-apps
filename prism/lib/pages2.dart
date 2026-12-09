@@ -3,6 +3,7 @@ import 'package:prism_ui/prism_ui.dart' as p;
 
 import 'data.dart';
 import 'nav.dart';
+import 'remote_data.dart';
 import 'settings.dart';
 import 'ui.dart';
 import 'version.dart';
@@ -1243,6 +1244,23 @@ class _MorePageState extends State<MorePage> {
             child: Text(
               '极致档使用更高分辨率背景采样，低端机建议标准或关闭。',
               style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ),
+          const SectionTitle('数据'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: p.Card(
+              child: p.ListRow(
+                title: const Text('数据版本'),
+                subtitle: const Text('启动时自动检查线上更新，失败则使用本地缓存或内置数据'),
+                trailing: ValueListenableBuilder<String>(
+                  valueListenable: dataVersionNotifier,
+                  builder: (context, version, _) => Text(
+                    version,
+                    style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ),
             ),
           ),
           const SectionTitle('关于'),

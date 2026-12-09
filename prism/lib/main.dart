@@ -5,6 +5,7 @@ import 'package:prism_ui/icons/icons.dart' as pi;
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import 'data.dart';
+import 'remote_data.dart';
 import 'lens_page.dart';
 import 'nav.dart';
 import 'pages2.dart';
@@ -57,7 +58,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late final Future<AppData> _data = loadAppData();
+  late Future<AppData> _data = loadAppData();
   int _index = 0;
   String? _focusCamera;
 
@@ -66,6 +67,14 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     AppNav.openCamera.addListener(_onOpenCamera);
     AppNav.openDesigner.addListener(_onOpenDesigner);
+    _syncRemote();
+  }
+
+  Future<void> _syncRemote() async {
+    await RemoteData.loadVersionLabel();
+    final changed = await RemoteData.sync();
+    if (!mounted || !changed) return;
+    setState(() => _data = loadAppData());
   }
 
   void _onOpenCamera() {

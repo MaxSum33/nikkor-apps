@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'remote_data.dart';
+
 String str(Map<String, dynamic> m, String key) {
   final v = m[key];
   return v == null ? '' : '$v';
@@ -344,7 +346,8 @@ class AppData {
 }
 
 Future<Map<String, dynamic>> _asset(String name) async {
-  final text = await rootBundle.loadString('assets/data/$name');
+  final cached = await RemoteData.cached(name);
+  final text = cached ?? await rootBundle.loadString('assets/data/$name');
   return jsonDecode(text) as Map<String, dynamic>;
 }
 

@@ -1,0 +1,11 @@
+{
+ "dataVersion": "20261209.1749",
+ "files": [
+  "lenses.json",
+  "cameras.json",
+  "acc.json",
+  "manuals.json",
+  "more.json"
+ ],
+ "note": "修改任何数据后重新运行本脚本，version.json 会自动带新版本号"
+}
