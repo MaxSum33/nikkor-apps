@@ -2,16 +2,24 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import 'data.dart';
+import 'nav.dart';
+import 'settings.dart';
 import 'ui.dart';
 import 'version.dart';
 
 /* ------------------------------------------------------------------ 相机 */
 
 class CameraPage extends StatefulWidget {
-  const CameraPage({super.key, required this.data, required this.actions});
+  const CameraPage({
+    super.key,
+    required this.data,
+    required this.actions,
+    this.focusModel,
+  });
 
   final AppData data;
   final List<Widget> actions;
+  final String? focusModel;
 
   @override
   State<CameraPage> createState() => _CameraPageState();
@@ -19,9 +27,34 @@ class CameraPage extends StatefulWidget {
 
 class _CameraPageState extends State<CameraPage> {
   int _tab = 0;
+  String? _handledFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focusPending());
+  }
+
+  @override
+  void didUpdateWidget(covariant CameraPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusModel != oldWidget.focusModel) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusPending());
+    }
+  }
+
+  void _focusPending() {
+    final model = widget.focusModel;
+    if (model == null || model == _handledFocus || !mounted) return;
+    final match = widget.data.cameras.where((cam) => cam.model == model).toList();
+    if (match.isEmpty) return;
+    _handledFocus = model;
+    _openDetail(match.first);
+  }
+
   String _query = '';
   Set<String> _series = {};
-  String _sortKey = '型号';
+  String _sortKey = '推出';
   bool _desc = false;
 
   List<Camera> get _visible {
@@ -110,7 +143,7 @@ class _CameraPageState extends State<CameraPage> {
     final list = _visible;
     if (list.isEmpty) return const Center(child: Text('没有符合条件的机身。'));
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      padding: EdgeInsets.only(top: 4, bottom: dockInset(context)),
       itemCount: list.length,
       itemBuilder: (context, index) {
         final cam = list[index];
@@ -160,15 +193,65 @@ class _CameraPageState extends State<CameraPage> {
   }
 
   Widget _timeline() {
-    final list = _visible;
+    final scheme = p.ColorScheme.of(context);
     const minYear = 1959;
     const maxYear = 2020;
+    // 时间线固定按发布时间（start）升序，与表格页的排序互不影响。
+    final list = [..._visible]
+      ..sort((a, b) => (a.startYear ?? 9999).compareTo(b.startYear ?? 9999));
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-      itemCount: list.length,
+      padding: EdgeInsets.fromLTRB(16, 6, 16, dockInset(context)),
+      itemCount: list.length + 1,
       itemBuilder: (context, index) {
-        final cam = list[index];
-        final scheme = p.ColorScheme.of(context);
+        if (index == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '按发布时间排序 · 横条长度表示在产年份（$minYear–$maxYear）',
+                style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '颜色 = 机身系列',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  for (final series in widget.data.seriesOrder)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(colorOfSeries(widget.data.seriesColor[series])),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          series,
+                          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+          );
+        }
+        final cam = list[index - 1];
         final start = (cam.startYear ?? minYear).clamp(minYear, maxYear);
         final end = (yearOf(cam.end) ?? maxYear).clamp(start, maxYear);
         final color = Color(colorOfSeries(widget.data.seriesColor[cam.series]));
@@ -187,7 +270,10 @@ class _CameraPageState extends State<CameraPage> {
                       style: const TextStyle(fontSize: 11.5),
                     ),
                   ),
-                  Text('$start–$end', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                  Text(
+                    '$start–$end',
+                    style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+                  ),
                 ],
               ),
               const SizedBox(height: 3),
@@ -195,16 +281,26 @@ class _CameraPageState extends State<CameraPage> {
                 builder: (context, constraints) {
                   final span = (maxYear - minYear).toDouble();
                   final left = (start - minYear) / span * constraints.maxWidth;
-                  final width = ((end - start + 1) / span * constraints.maxWidth).clamp(3.0, constraints.maxWidth);
+                  final width =
+                      ((end - start + 1) / span * constraints.maxWidth).clamp(3.0, constraints.maxWidth);
                   return Stack(
                     children: [
-                      Container(height: 6, decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(3))),
+                      Container(
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: scheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
                       Positioned(
                         left: left,
                         child: Container(
                           height: 6,
                           width: width,
-                          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
                         ),
                       ),
                     ],
@@ -225,7 +321,7 @@ class _CameraPageState extends State<CameraPage> {
           : b.rarity.compareTo(a.rarity));
     final scheme = p.ColorScheme.of(context);
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      padding: EdgeInsets.only(top: 4, bottom: dockInset(context)),
       itemCount: list.length,
       itemBuilder: (context, index) {
         final cam = list[index];
@@ -244,6 +340,12 @@ class _CameraPageState extends State<CameraPage> {
 
   Widget _other() {
     final scheme = p.ColorScheme.of(context);
+    final third = [...widget.data.thirdCameras]
+      ..sort((a, b) => (yearOf(a.start) ?? 9999).compareTo(yearOf(b.start) ?? 9999));
+    final nikonos = [...widget.data.nikonos]
+      ..sort((a, b) => (yearOf(a.start) ?? 9999).compareTo(yearOf(b.start) ?? 9999));
+    final ix = [...widget.data.ix]
+      ..sort((a, b) => (yearOf(a.start) ?? 9999).compareTo(yearOf(b.start) ?? 9999));
     Widget section(String title, List<Widget> rows) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -257,21 +359,59 @@ class _CameraPageState extends State<CameraPage> {
       subtitle: Text(subtitle, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
     );
     return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: dockInset(context)),
       children: [
         section('副厂 F 卡口机身 · ${widget.data.thirdCameras.length} 台', [
-          for (final cam in widget.data.thirdCameras)
+          for (final cam in third)
             row('${cam.brand} ${cam.model}', '${cam.start}–${cam.end} · ${cam.mp}', null),
         ]),
         section('尼康水下机身 · ${widget.data.nikonos.length} 台', [
-          for (final cam in widget.data.nikonos)
+          for (final cam in nikonos)
             row(cam.model, '${cam.start}–${cam.end} · ${cam.depth} · ${cam.lens}', null),
         ]),
         section('IX（APS）系统 · ${widget.data.ix.length} 台', [
-          for (final cam in widget.data.ix)
+          for (final cam in ix)
             row(cam.model, '${cam.start}–${cam.end} · ${cam.frame} · ${cam.lens}', null),
         ]),
       ],
+    );
+  }
+
+  Future<void> _openAccessory(BuildContext context, Map<String, dynamic> item) async {
+    final scheme = p.ColorScheme.of(context);
+    final part = widget.data.accParts.where((candidate) => candidate.name == '${item['name']}').firstOrNull;
+    await p.showSheet<void>(
+      context: context,
+      builder: (sheetContext) => SheetBody(
+        title: '${item['name']}',
+        subtitle: '${item['type']}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if ('${item['note'] ?? ''}'.isNotEmpty)
+              Text('${item['note']}', style: TextStyle(fontSize: 12.5, color: scheme.onSurface)),
+            if (part != null && part.models.isNotEmpty) ...[
+              const SectionTitle('适用机型'),
+              for (final model in part.models)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.of(sheetContext).maybePop();
+                      AppNav.openCamera.value = model;
+                    },
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(model, style: TextStyle(fontSize: 12, color: scheme.primary))),
+                        Text('›', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -287,7 +427,7 @@ class _CameraPageState extends State<CameraPage> {
   }
 
   Future<void> _openSort() async {
-    const keys = ['型号', '推出', '系列'];
+    const keys = ['推出', '型号', '系列'];
     await p.showSheet<void>(
       context: context,
       builder: (sheetContext) => SheetBody(
@@ -418,14 +558,18 @@ class _CameraPageState extends State<CameraPage> {
             if (accessories.isNotEmpty) ...[
               SectionTitle('原厂配件 · ${accessories.length} 件'),
               for (final item in accessories.take(8))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    children: [
-                      DotTag(text: '${item['type']}'),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text('${item['name']}', style: const TextStyle(fontSize: 11.5))),
-                    ],
+                GestureDetector(
+                  onTap: () => _openAccessory(sheetContext, item),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        DotTag(text: '${item['type']}'),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text('${item['name']}', style: const TextStyle(fontSize: 11.5))),
+                        Text('›', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -536,7 +680,8 @@ class _AccPageState extends State<AccPage> {
     final bodies = widget.data.accBodies.where((body) {
       if (needle.isEmpty) return true;
       return '${body.model} ${body.series}'.toLowerCase().contains(needle);
-    }).toList();
+    }).toList()
+      ..sort((a, b) => (yearOf(a.start) ?? 9999).compareTo(yearOf(b.start) ?? 9999));
     final parts = widget.data.accParts.where((part) {
       if (needle.isEmpty) return true;
       return '${part.name} ${part.type} ${part.note}'.toLowerCase().contains(needle);
@@ -575,7 +720,7 @@ class _AccPageState extends State<AccPage> {
           Expanded(
             child: _tab == 0
                 ? ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: dockInset(context)),
                     itemCount: bodies.length,
                     itemBuilder: (context, index) {
                       final body = bodies[index];
@@ -592,7 +737,7 @@ class _AccPageState extends State<AccPage> {
                     },
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: dockInset(context)),
                     itemCount: parts.length,
                     itemBuilder: (context, index) {
                       final part = parts[index];
@@ -678,7 +823,18 @@ class _AccPageState extends State<AccPage> {
             for (final model in part.models)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Text('· $model', style: const TextStyle(fontSize: 12)),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.of(sheetContext).maybePop();
+                    AppNav.openCamera.value = model;
+                  },
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(model, style: const TextStyle(fontSize: 12))),
+                      Text('›', style: TextStyle(fontSize: 13, color: p.ColorScheme.of(sheetContext).onSurfaceVariant)),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),
@@ -746,7 +902,7 @@ class _ManualPageState extends State<ManualPage> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: EdgeInsets.only(bottom: dockInset(context)),
               children: _tab == 0
                   ? [
                       for (final manual in cams)
@@ -816,7 +972,7 @@ class _MorePageState extends State<MorePage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: p.SegmentedControl<int>(
-              segments: const [(0, '评测链接'), (1, '一千零一夜'), (2, '更新日志')],
+              segments: const [(0, '评测链接'), (1, '一千零一夜'), (2, '更新日志'), (3, '设置')],
               value: _tab,
               onChanged: (value) => setState(() => _tab = value),
             ),
@@ -838,7 +994,8 @@ class _MorePageState extends State<MorePage> {
             child: switch (_tab) {
               0 => _reviews(needle, scheme),
               1 => _nights(needle, scheme),
-              _ => _changelog(needle, scheme),
+              2 => _changelog(needle, scheme),
+              _ => _settings(scheme),
             },
           ),
         ],
@@ -850,13 +1007,15 @@ class _MorePageState extends State<MorePage> {
     final cams = widget.data.reviewCams.where((item) {
       if (_onlyLinked && item.review.isEmpty) return false;
       return needle.isEmpty || '${item.model} ${item.series} ${item.nick}'.toLowerCase().contains(needle);
-    });
+    }).toList()
+      ..sort((a, b) => (yearOf(a.start) ?? 9999).compareTo(yearOf(b.start) ?? 9999));
     final lenses = widget.data.reviewLenses.where((item) {
       if (_onlyLinked && item.review.isEmpty) return false;
       return needle.isEmpty || '${item.name} ${item.gen} ${item.nick}'.toLowerCase().contains(needle);
-    });
+    }).toList()
+      ..sort((a, b) => (yearOf(a.year) ?? 9999).compareTo(yearOf(b.year) ?? 9999));
     return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: dockInset(context)),
       children: [
         SectionTitle('机身评测 · ${cams.length} 台'),
         for (final item in cams)
@@ -896,7 +1055,7 @@ class _MorePageState extends State<MorePage> {
           '${night.no} ${night.lens} ${night.zh} ${night.gd}'.toLowerCase().contains(needle);
     });
     return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: dockInset(context)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
@@ -946,13 +1105,89 @@ class _MorePageState extends State<MorePage> {
     );
   }
 
+  Widget _settings(p.ColorScheme scheme) {
+    return ValueListenableBuilder<AppSettings>(
+      valueListenable: settingsNotifier,
+      builder: (context, settings, _) => ListView(
+        padding: EdgeInsets.only(bottom: dockInset(context)),
+        children: [
+          const SectionTitle('外观模式'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: p.SegmentedControl<p.ThemeMode>(
+              segments: const [
+                (p.ThemeMode.system, '跟随系统'),
+                (p.ThemeMode.light, '浅色'),
+                (p.ThemeMode.dark, '深色'),
+              ],
+              value: settings.mode,
+              onChanged: (value) =>
+                  updateSettings(settings.copyWith(mode: value)),
+            ),
+          ),
+          const SectionTitle('配色风格'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: p.SegmentedControl<p.ColorStyle>(
+              segments: [
+                for (final style in p.ColorStyle.values)
+                  (style, styleLabels[style]!),
+              ],
+              value: settings.style,
+              onChanged: (value) =>
+                  updateSettings(settings.copyWith(style: value)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            child: Text(
+              '全部颜色由单一色种（尼康黄）生成：鲜明强调、着色背景、柔和、单色。',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ),
+          const SectionTitle('液态玻璃'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: p.SegmentedControl<p.LiquidGlassQuality?>(
+              segments: glassOptions,
+              value: settings.glass,
+              onChanged: (value) => updateSettings(
+                value == null
+                    ? settings.copyWith(glassOff: true)
+                    : settings.copyWith(glass: value),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            child: Text(
+              '极致档使用更高分辨率背景采样，低端机建议标准或关闭。',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ),
+          const SectionTitle('关于'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: p.Card(
+              child: p.ListRow(
+                title: const Text('应用版本'),
+                subtitle: Text('App $appVersion（build $appBuild）· $appReleaseDate'),
+                trailing: Text('GPL-3.0', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _changelog(String needle, p.ColorScheme scheme) {
     final logs = widget.data.changelog.where((log) {
       return needle.isEmpty ||
           '${log.version} ${log.title} ${log.items.join(' ')}'.toLowerCase().contains(needle);
     });
     return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: dockInset(context)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
@@ -1034,6 +1269,7 @@ class _MorePageState extends State<MorePage> {
     );
   }
 }
+
 
 
 

@@ -3,7 +3,7 @@ import 'package:prism_ui/icons/icons.dart' as pi;
 import 'package:prism_ui/prism_ui.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
-import 'theme.dart';
+import 'settings.dart';
 
 /// 设计系统自带组件需要的少量文案。
 class ZhUiLocalizations extends p.UiLocalizations {
@@ -67,18 +67,12 @@ class UiL10nDelegate extends LocalizationsDelegate<p.UiLocalizations> {
 
 /// 深/浅色切换按钮：显示当前外观，点开是三选一。
 class ThemeModeButton extends StatelessWidget {
-  const ThemeModeButton({
-    super.key,
-    required this.mode,
-    required this.onChanged,
-  });
-
-  final p.ThemeMode mode;
-  final ValueChanged<p.ThemeMode> onChanged;
+  const ThemeModeButton({super.key});
 
   @override
   Widget build(BuildContext context) {
     final scheme = p.ColorScheme.of(context);
+    final mode = settingsNotifier.value.mode;
     return p.Card(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       onPressed: () => _openPicker(context),
@@ -91,10 +85,7 @@ class ThemeModeButton extends StatelessWidget {
             color: scheme.primary,
           ),
           const SizedBox(width: 5),
-          Text(
-            themeModeLabel(mode),
-            style: TextStyle(fontSize: 12, color: scheme.onSurface),
-          ),
+          Text(modeLabel(mode), style: TextStyle(fontSize: 12, color: scheme.onSurface)),
         ],
       ),
     );
@@ -106,7 +97,7 @@ class ThemeModeButton extends StatelessWidget {
       builder: (sheetContext) => SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+          padding: const EdgeInsets.fromLTRB(16, 22, 16, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,12 +118,12 @@ class ThemeModeButton extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: p.Card(
                     onPressed: () {
-                      onChanged(option);
+                      updateSettings(settingsNotifier.value.copyWith(mode: option));
                       Navigator.of(sheetContext).maybePop();
                     },
                     child: p.ListRow(
-                      title: Text(themeModeLabel(option)),
-                      trailing: option == mode
+                      title: Text(modeLabel(option)),
+                      trailing: option == settingsNotifier.value.mode
                           ? pi.GlyphIcon(
                               pi.Glyphs.check,
                               size: 18,
@@ -265,7 +256,7 @@ class SheetBody extends StatelessWidget {
           maxHeight: MediaQuery.sizeOf(context).height * 0.82,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,7 +331,6 @@ class PageFrame extends StatelessWidget {
             child: p.AppBar(title: Text(title), actions: actions),
           ),
           Expanded(child: child),
-          SizedBox(height: p.NavigationDock.insetOf(context)),
         ],
       ),
     );
@@ -348,6 +338,9 @@ class PageFrame extends StatelessWidget {
 }
 
 /// 列表里的一行：Card 包 ListRow。
+/// 列表底部要给悬浮 Dock 让出的高度。
+double dockInset(BuildContext context) => p.NavigationDock.insetOf(context) + 16;
+
 class ListRowCard extends StatelessWidget {
   const ListRowCard({
     super.key,

@@ -4,11 +4,14 @@ import 'package:prism_ui/prism_ui.dart' as p;
 /// 尼康黄作为唯一色种，vivid 风格最接近站点强调色。
 const Color kSeed = Color(0xFFF2C200);
 
-p.ThemeData prismThemeOf(Brightness brightness) => p.ThemeData(
+p.ThemeData prismThemeOf(
+  Brightness brightness, {
+  p.ColorStyle style = p.ColorStyle.vivid,
+}) => p.ThemeData(
   colorScheme: p.ColorScheme.fromSeed(
     seedColor: kSeed,
     brightness: brightness,
-    style: p.ColorStyle.vivid,
+    style: style,
   ),
 );
 

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart' as p;
 
 import 'data.dart';
+import 'nav.dart';
 import 'ui.dart';
 
 class LensPage extends StatefulWidget {
@@ -16,12 +17,35 @@ class LensPage extends StatefulWidget {
 
 class _LensPageState extends State<LensPage> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    AppNav.openDesigner.addListener(_onOpenDesigner);
+  }
+
+  void _onOpenDesigner() {
+    final name = AppNav.openDesigner.value;
+    if (name == null) return;
+    AppNav.openDesigner.value = null;
+    setState(() {
+      _tab = 2;
+      _query = name;
+    });
+  }
+
+  @override
+  void dispose() {
+    AppNav.openDesigner.removeListener(_onOpenDesigner);
+    super.dispose();
+  }
+
   String _query = '';
   LensFilter _filter = const LensFilter();
-  String _sortKey = '编号';
+  String _sortKey = '发布';
   bool _desc = false;
 
-  static const _sortKeys = ['编号', '型号', '焦段', '光圈', '重量', '发布'];
+  static const _sortKeys = ['发布', '编号', '型号', '焦段', '光圈', '重量'];
 
   List<Lens> get _source => _tab == 1 ? widget.data.thirdLenses : widget.data.lenses;
 
@@ -100,7 +124,7 @@ class _LensPageState extends State<LensPage> {
             ),
           Expanded(
             child: switch (_tab) {
-              2 => _DesignerList(designers: widget.data.designers, query: _query),
+              2 => _DesignerList(designers: widget.data.designers, query: _query, onOpenLens: _openLensByName),
               _ => _LensList(
                   lenses: visible,
                   onTap: (lens) => _openDetail(lens),
@@ -167,6 +191,13 @@ class _LensPageState extends State<LensPage> {
     );
   }
 
+  void _openLensByName(String name) {
+    final all = [...widget.data.lenses, ...widget.data.thirdLenses];
+    final match = all.where((lens) => lens.name == name).toList();
+    if (match.isEmpty) return;
+    _openDetail(match.first);
+  }
+
   Future<void> _openDetail(Lens lens) async {
     await p.showSheet<void>(
       context: context,
@@ -214,7 +245,7 @@ class _LensList extends StatelessWidget {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      padding: EdgeInsets.only(top: 4, bottom: dockInset(context)),
       itemCount: lenses.length,
       itemBuilder: (context, index) {
         final lens = lenses[index];
@@ -281,10 +312,15 @@ class _LensList extends StatelessWidget {
 }
 
 class _DesignerList extends StatelessWidget {
-  const _DesignerList({required this.designers, required this.query});
+  const _DesignerList({
+    required this.designers,
+    required this.query,
+    required this.onOpenLens,
+  });
 
   final List<Designer> designers;
   final String query;
+  final ValueChanged<String> onOpenLens;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +334,7 @@ class _DesignerList extends StatelessWidget {
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      padding: EdgeInsets.only(top: 4, bottom: dockInset(context)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
@@ -363,7 +399,9 @@ class _DesignerList extends StatelessWidget {
                 child: Text(designer.note),
               ),
             for (final lens in designer.lenses)
-              Padding(
+              GestureDetector(
+                onTap: () => onOpenLens('${lens['model']}'),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
@@ -374,8 +412,10 @@ class _DesignerList extends StatelessWidget {
                       '${lens['src']}',
                       style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
                     ),
+                    Text('›', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
                   ],
                 ),
+              ),
               ),
           ],
         ),
@@ -472,6 +512,21 @@ class _LensSheet extends StatelessWidget {
                 ),
               ),
           ],
+          if (lens.designer.isNotEmpty || lens.designerZh.isNotEmpty)
+            GestureDetector(
+              onTap: () {
+                AppNav.openDesigner.value =
+                    lens.designerZh.isNotEmpty ? lens.designerZh : lens.designer;
+                Navigator.of(context).maybePop();
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  '查看设计师 →',
+                  style: TextStyle(fontSize: 12.5, color: scheme.primary),
+                ),
+              ),
+            ),
           if (lens.review.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10),
